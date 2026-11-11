@@ -23,7 +23,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ setActivePage })
     studyMaterials, addStudyMaterial, deleteStudyMaterial,
     digitalServices, addDigitalService, updateDigitalService, deleteDigitalService,
     appointments, updateAppointmentStatus,
-    users, updateUserRole, toggleUserStatus,
+    users, updateUserRole, toggleUserStatus, deleteUser,
     settings, updateSettings, updateLogo, auditLogs, language,
     templates, addTemplate, deleteTemplate,
     websiteSections, addSection, updateSection, deleteSection,
@@ -1240,8 +1240,10 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ setActivePage })
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 text-sm">
-                {users.map(u => (
-                  <tr key={u.id} className="hover:bg-slate-50 transition">
+                {users
+                  .filter((u, index, self) => index === self.findIndex(o => (o.id && o.id === u.id) || (o.email && u.email && o.email.toLowerCase() === u.email.toLowerCase())))
+                  .map((u, idx) => (
+                  <tr key={u.id ? `user-${u.id}` : `user-${u.email}-${idx}`} className="hover:bg-slate-50 transition">
                     <td className="p-4">
                       <div className="flex items-center gap-3">
                         {u.avatarUrl ? (
@@ -1275,14 +1277,30 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ setActivePage })
                     <td className="p-4 uppercase text-xs font-bold text-indigo-600">{u.role.replace('_', ' ')}</td>
                     <td className="p-4 uppercase text-xs font-bold text-emerald-600">{u.status}</td>
                     <td className="p-4 text-right">
-                      {currentUser.role.toLowerCase().includes('super') && !u.role.toLowerCase().includes('super') && (
-                        <button
-                          onClick={() => updateUserRole(u.id, u.role.toLowerCase() === 'admin' ? 'Customer' : 'Admin')}
-                          className="px-3 py-1.5 bg-indigo-600 text-white text-xs font-bold rounded-lg shadow hover:bg-indigo-700 transition"
-                        >
-                          Toggle Admin Role
-                        </button>
-                      )}
+                      <div className="flex items-center justify-end gap-2">
+                        {currentUser?.role?.toLowerCase().includes('super') && !u.role?.toLowerCase().includes('super') && (
+                          <button
+                            onClick={() => updateUserRole(u.id, u.role?.toLowerCase() === 'admin' ? 'Customer' : 'Admin')}
+                            className="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold rounded-lg shadow transition cursor-pointer"
+                          >
+                            Toggle Admin Role
+                          </button>
+                        )}
+                        {currentUser?.role?.toLowerCase().includes('super') && !u.role?.toLowerCase().includes('super') && u.email?.toLowerCase() !== 'sayanbaishya64@gmail.com' && (
+                          <button
+                            onClick={async () => {
+                              if (window.confirm(`Are you sure you want to delete user account "${u.name || u.email}"? This action cannot be undone.`)) {
+                                await deleteUser(u.id);
+                              }
+                            }}
+                            className="p-1.5 bg-rose-50 hover:bg-rose-100 text-rose-600 hover:text-rose-700 border border-rose-200 rounded-lg transition cursor-pointer flex items-center gap-1 text-xs font-bold"
+                            title="Delete user account"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                            <span className="hidden sm:inline">Delete</span>
+                          </button>
+                        )}
+                      </div>
                     </td>
                   </tr>
                 ))}

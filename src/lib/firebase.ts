@@ -129,11 +129,34 @@ export const signInWithFirebaseGoogle = async () => {
     const result = await signInWithPopup(auth, googleProvider);
     return { user: result.user };
   } catch (error: any) {
-    if (error?.code === 'auth/popup-closed-by-user' || error?.code === 'auth/cancelled-popup-request') {
+    const errorCode = error?.code || '';
+    const errorMsg = error?.message || '';
+
+    if (errorCode === 'auth/popup-closed-by-user' || errorCode === 'auth/cancelled-popup-request') {
       return { error: 'Google sign-in popup was closed before completion. Please try again when ready.' };
     }
+
+    if (errorCode === 'auth/popup-blocked') {
+      return { error: 'Google sign-in popup was blocked by your browser. Please allow popups for this site and try again.' };
+    }
+
+    if (errorCode === 'auth/unauthorized-domain') {
+      return { 
+        error: 'This domain is not authorized in Firebase Console (Authentication > Settings > Authorized domains). Please add the app domain or use the direct sign-in fallback.',
+        isDomainError: true 
+      };
+    }
+
+    if (errorCode === 'auth/internal-error' || errorMsg.includes('auth/internal-error') || errorCode === 'auth/network-request-failed') {
+      console.warn('Firebase Google Auth internal/iframe error detected:', error);
+      return { 
+        error: 'Google Sign-In popup could not complete (auth/internal-error: cross-origin or popup interaction blocked).',
+        isInternalError: true
+      };
+    }
+
     console.error('Firebase Google Auth error:', error);
-    return { error: error?.message || 'Failed to sign in with Google' };
+    return { error: errorMsg || 'Failed to sign in with Google' };
   }
 };
 

@@ -112,6 +112,7 @@ interface AppContextType {
   users: User[];
   updateUserRole: (userId: string, role: User['role']) => void;
   toggleUserStatus: (userId: string) => void;
+  deleteUser: (userId: string) => Promise<void> | void;
   
   auditLogs: AuditLog[];
   logAction: (action: string, details: string) => void;
@@ -765,7 +766,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     let list = safeParse<User[]>('sdh_users', initialUsers);
     let foundSuperAdmin = false;
     list = list.map(u => {
-      if (u.email.toLowerCase() === 'sayanbaishya64@gmail.com') {
+      if (u.email && u.email.toLowerCase() === 'sayanbaishya64@gmail.com') {
         foundSuperAdmin = true;
         return { ...u, role: 'super_admin' as const, status: 'active' as const };
       }
@@ -777,7 +778,20 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         password: 'Sayan8116@', role: 'super_admin', status: 'active', createdAt: '2026-01-01'
       });
     }
-    return list;
+
+    // Deduplicate by ID and email
+    const seenIds = new Set<string>();
+    const seenEmails = new Set<string>();
+    const deduped: User[] = [];
+    for (const u of list) {
+      const emailLower = (u.email || '').toLowerCase().trim();
+      if (!seenIds.has(u.id) && (!emailLower || !seenEmails.has(emailLower))) {
+        seenIds.add(u.id);
+        if (emailLower) seenEmails.add(emailLower);
+        deduped.push(u);
+      }
+    }
+    return deduped;
   });
 
   const [auditLogs, setAuditLogs] = useState<AuditLog[]>(() => safeParse('sdh_audit_logs', [
@@ -925,9 +939,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             };
             setCurrentUser(profile);
             setUsers(prev => {
-              const exists = prev.some(u => u.id === profile.id || u.email.toLowerCase() === email.toLowerCase());
+              const targetEmail = (email || '').toLowerCase();
+              const exists = prev.some(u => u.id === profile.id || (u.email && u.email.toLowerCase() === targetEmail));
               if (exists) {
-                return prev.map(u => (u.id === profile.id || u.email.toLowerCase() === email.toLowerCase()) ? profile : u);
+                return prev.map(u => (u.id === profile.id || (u.email && u.email.toLowerCase() === targetEmail)) ? profile : u);
               }
               return [...prev, profile];
             });
@@ -1161,6 +1176,49 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       console.warn('Firestore whatsapp settings snapshot warning:', error);
     });
 
+    // 10. Users Collection Listener with Guaranteed Unique Deduplication
+    const unsubUsers = onSnapshot(collection(db, 'users'), (snapshot) => {
+      if (!snapshot.empty) {
+        const loaded: User[] = [];
+        snapshot.forEach((docSnap) => {
+          const data = docSnap.data() as User;
+          loaded.push({ ...data, id: data.id || docSnap.id });
+        });
+
+        setUsers(prev => {
+          // Merge remote users with any local initial users without duplicates
+          const seenIds = new Set<string>();
+          const seenEmails = new Set<string>();
+          const merged: User[] = [];
+
+          // Remote users take precedence
+          for (const u of loaded) {
+            const emailLower = (u.email || '').toLowerCase().trim();
+            if (!seenIds.has(u.id) && (!emailLower || !seenEmails.has(emailLower))) {
+              seenIds.add(u.id);
+              if (emailLower) seenEmails.add(emailLower);
+              merged.push(u);
+            }
+          }
+
+          // Then include previous/initial users if not already present
+          for (const u of [...prev, ...initialUsers]) {
+            const emailLower = (u.email || '').toLowerCase().trim();
+            if (!seenIds.has(u.id) && (!emailLower || !seenEmails.has(emailLower))) {
+              seenIds.add(u.id);
+              if (emailLower) seenEmails.add(emailLower);
+              merged.push(u);
+            }
+          }
+
+          safeSetItem('sdh_users', JSON.stringify(merged));
+          return merged;
+        });
+      }
+    }, (error) => {
+      console.warn('Firestore users snapshot warning:', error);
+    });
+
     return () => {
       unsubPosts();
       unsubMaterials();
@@ -1171,6 +1229,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       unsubAnnouncements();
       unsubSections();
       unsubWhatsApp();
+      unsubUsers();
     };
   }, []);
 
@@ -1190,7 +1249,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     
     let resolvedUserId = '';
     setUsers(prevUsers => {
-      const existing = prevUsers.find(u => u.email.toLowerCase() === targetEmail);
+      const existing = prevUsers.find(u => Boolean(u.email) && u.email.toLowerCase() === targetEmail);
       if (existing) {
         resolvedUserId = existing.id;
         const updated: User = {
@@ -1273,7 +1332,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       if (password !== 'Sayan8116@') {
         return { error: 'Invalid password for Super Admin!' };
       }
-      const found = users.find(u => u.email.toLowerCase() === normalized) || {
+      const found = users.find(u => Boolean(u.email) && u.email.toLowerCase() === normalized) || {
         id: 'usr-0',
         name: 'Sayan Baishya (Super Admin)',
         email: normalized,
@@ -1290,7 +1349,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const res = await loginWithEmailPassword(email, password);
     if (res.error) {
       // 1. Check in loaded users list
-      const found = users.find(u => u.email.toLowerCase() === normalized);
+      const found = users.find(u => Boolean(u.email) && u.email.toLowerCase() === normalized);
       if (found) {
         if (found.status === 'suspended') {
           return { error: 'Your account is suspended. Please contact support.' };
@@ -1383,7 +1442,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const normalized = email.trim().toLowerCase();
     
     // Check if user already exists
-    const existing = users.find(u => u.email.toLowerCase() === normalized);
+    const existing = users.find(u => Boolean(u.email) && u.email.toLowerCase() === normalized);
     if (existing) {
       return { error: 'An account with this email address already exists. Please sign in instead.' };
     }
@@ -2043,6 +2102,25 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
   };
 
+  const deleteUser = async (userId: string) => {
+    const target = users.find(u => u.id === userId);
+    if (target?.role === 'super_admin' || target?.email?.toLowerCase() === 'sayanbaishya64@gmail.com') {
+      alert('Super Admin accounts cannot be deleted.');
+      return;
+    }
+    setUsers(prev => {
+      const updated = prev.filter(u => u.id !== userId);
+      safeSetItem('sdh_users', JSON.stringify(updated));
+      return updated;
+    });
+    logAction('DELETE_USER', `Deleted user account: ${target?.email || userId}`);
+    try {
+      await deleteDoc(doc(db, 'users', userId));
+    } catch (e) {
+      console.warn('Firestore delete user error:', e);
+    }
+  };
+
   const updateWhatsAppConfig = async (newConfig: Partial<WhatsAppConfig>, publish: boolean = true): Promise<{ success: boolean; error?: string }> => {
     const checkPhone = newConfig.phoneNumber !== undefined ? newConfig.phoneNumber : whatsappConfig.phoneNumber;
     const cleanDigits = (checkPhone || '').replace(/[^0-9]/g, '');
@@ -2086,7 +2164,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       categories, addCategory, deleteCategory,
       settings, updateSettings, updateLogo,
       announcements, addAnnouncement, deleteAnnouncement,
-      users, updateUserRole, toggleUserStatus,
+      users, updateUserRole, toggleUserStatus, deleteUser,
       auditLogs, logAction,
       templates, addTemplate, deleteTemplate,
       websiteSections, addSection, updateSection, deleteSection,
