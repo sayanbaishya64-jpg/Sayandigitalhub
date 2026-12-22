@@ -2,7 +2,8 @@ import React, { createContext, useContext, useState, useEffect } from 'react';
 import { 
   Post, StudyMaterial, DigitalService, Appointment, Category, 
   WebsiteSettings, Announcement, User, AuditLog, ContentType, PostStatus, ContentTemplateDef, WebsiteSection,
-  WhatsAppConfig, WhatsAppSectionPrefill, AvailabilityRule, AvailabilityRuleType, DEFAULT_HOURLY_TIME_SLOTS
+  WhatsAppConfig, WhatsAppSectionPrefill, AvailabilityRule, AvailabilityRuleType, DEFAULT_HOURLY_TIME_SLOTS,
+  LearningCourse, LearningModule, LearningLesson, LearningResource, LearningTest, LearningQuestion, LearningEnrollment, LearningTestAttempt
 } from '../types';
 import { compressImage } from '../utils/imageCompressor';
 import { uploadImageToCloudinary } from '../lib/cloudinary';
@@ -148,6 +149,34 @@ interface AppContextType {
     availableSlotsCount: number;
     fullyBookedSlotsCount: number;
   };
+
+  learningCourses: LearningCourse[];
+  addLearningCourse: (course: Omit<LearningCourse, 'id' | 'createdAt'>) => void;
+  updateLearningCourse: (id: string, updated: Partial<LearningCourse>) => void;
+  deleteLearningCourse: (id: string) => void;
+
+  learningModules: LearningModule[];
+  addLearningModule: (mod: Omit<LearningModule, 'id'>) => void;
+  deleteLearningModule: (id: string) => void;
+
+  learningLessons: LearningLesson[];
+  addLearningLesson: (lesson: Omit<LearningLesson, 'id'>) => void;
+  deleteLearningLesson: (id: string) => void;
+
+  learningResources: LearningResource[];
+  addLearningResource: (res: Omit<LearningResource, 'id' | 'createdAt'>) => void;
+  deleteLearningResource: (id: string) => void;
+
+  learningTests: LearningTest[];
+  addLearningTest: (test: Omit<LearningTest, 'id' | 'createdAt'>) => void;
+  deleteLearningTest: (id: string) => void;
+
+  learningEnrollments: LearningEnrollment[];
+  enrollCourse: (courseId: string) => Promise<void>;
+  updateLessonProgress: (courseId: string, completedLessonIds: string[]) => Promise<void>;
+
+  learningTestAttempts: LearningTestAttempt[];
+  submitTestAttempt: (attempt: Omit<LearningTestAttempt, 'id' | 'submittedAt' | 'userId'>) => Promise<LearningTestAttempt>;
 }
 
 export const defaultWhatsAppConfig: WhatsAppConfig = {
@@ -671,6 +700,107 @@ const initialAvailabilityRules: AvailabilityRule[] = [
   }
 ];
 
+const initialLearningCourses: LearningCourse[] = [
+  {
+    id: 'course-1',
+    title: 'WBCS & WBPSC Comprehensive Masterclass 2026',
+    bengaliTitle: 'ডব্লিউবিসিএস ও ডব্লিউবিপিএসসি সম্পূর্ণ মাস্টারক্লাস ২০২৬',
+    description: 'Complete preparation course for West Bengal Civil Service examination covering Indian History, Polity, Geography, Economy, and West Bengal GK.',
+    bengaliDescription: 'পশ্চিমবঙ্গ সিভিল সার্ভিস পরীক্ষার সম্পূর্ণ প্রস্তুতি কোর্স।',
+    category: 'Govt Exam Preparation',
+    difficulty: 'Advanced',
+    language: 'Both',
+    thumbnailUrl: 'https://images.unsplash.com/photo-1434030216411-0b793f4b4173?auto=format&fit=crop&w=800&q=80',
+    instructorName: 'Sayan Digital Hub Expert Panel',
+    status: 'published',
+    createdAt: '2026-10-01'
+  },
+  {
+    id: 'course-2',
+    title: 'West Bengal Police Constable & RRB NTPC Math & Reasoning',
+    bengaliTitle: 'পশ্চিমবঙ্গ পুলিশ কনস্টেবল ও রেলওয়ে গণিত ও রিজনিং',
+    description: 'Master quantitative aptitude and logical reasoning for WB Police, Excise Constable, RRB NTPC, and Group D examinations.',
+    bengaliDescription: 'পশ্চিমবঙ্গ পুলিশ এবং রেল পরীক্ষার জন্য গণিত ও রিজনিং কোর্স।',
+    category: 'Police & Defense',
+    difficulty: 'Beginner',
+    language: 'Both',
+    thumbnailUrl: 'https://images.unsplash.com/photo-1541872703-74c5e44368f9?auto=format&fit=crop&w=800&q=80',
+    instructorName: 'Prof. S. Baishya',
+    status: 'published',
+    createdAt: '2026-10-05'
+  }
+];
+
+const initialLearningModules: LearningModule[] = [
+  { id: 'mod-1', courseId: 'course-1', title: 'Module 1: Indian National Movement & History', orderIndex: 1 },
+  { id: 'mod-2', courseId: 'course-1', title: 'Module 2: Indian Polity & Constitution', orderIndex: 2 },
+  { id: 'mod-3', courseId: 'course-2', title: 'Module 1: Quantitative Aptitude Speed Math', orderIndex: 1 }
+];
+
+const initialLearningLessons: LearningLesson[] = [
+  {
+    id: 'lesson-1',
+    moduleId: 'mod-1',
+    courseId: 'course-1',
+    title: 'Partition of Bengal and Swadeshi Movement (1905)',
+    type: 'video',
+    videoUrls: ['https://www.youtube.com/watch?v=sample1'],
+    notesContent: 'Detailed notes on Lord Curzon partition of Bengal, anti-partition movement, Surat Split of 1907.',
+    orderIndex: 1
+  },
+  {
+    id: 'lesson-2',
+    moduleId: 'mod-1',
+    courseId: 'course-1',
+    title: 'Important Timeline of Freedom Struggle PDF',
+    type: 'pdf',
+    pdfUrl: 'https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf',
+    orderIndex: 2
+  }
+];
+
+const initialLearningTests: LearningTest[] = [
+  {
+    id: 'test-1',
+    courseId: 'course-1',
+    moduleId: 'mod-1',
+    title: 'Indian History Chapter Quiz - 1',
+    passingMarks: 20,
+    totalMarks: 50,
+    timeLimitMinutes: 20,
+    questions: [
+      {
+        id: 'q-1',
+        testId: 'test-1',
+        questionText: 'When was the Partition of Bengal officially announced?',
+        options: ['1905', '1911', '1947', '1920'],
+        correctAnswerIndex: 0,
+        marks: 25
+      },
+      {
+        id: 'q-2',
+        testId: 'test-1',
+        questionText: 'Who was the Viceroy of India during Partition of Bengal?',
+        options: ['Lord Mountbatten', 'Lord Curzon', 'Lord Dalhousie', 'Lord Ripon'],
+        correctAnswerIndex: 1,
+        marks: 25
+      }
+    ],
+    createdAt: '2026-10-01'
+  }
+];
+
+const initialLearningEnrollments: LearningEnrollment[] = [
+  {
+    id: 'enr-1',
+    courseId: 'course-1',
+    userId: 'usr-3',
+    enrolledAt: '2026-10-10',
+    completedLessons: ['lesson-1'],
+    progressPercent: 50
+  }
+];
+
 const AppContext = createContext<AppContextType | undefined>(undefined);
 
 export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
@@ -807,6 +937,115 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const [websiteSections, setWebsiteSections] = useState<WebsiteSection[]>(() => safeParse('sdh_website_sections', initialWebsiteSections));
   const [availabilityRules, setAvailabilityRules] = useState<AvailabilityRule[]>(() => safeParse('sdh_availability_rules', initialAvailabilityRules));
+
+  const [learningCourses, setLearningCourses] = useState<LearningCourse[]>(() => safeParse('sdh_learning_courses', initialLearningCourses));
+  const [learningModules, setLearningModules] = useState<LearningModule[]>(() => safeParse('sdh_learning_modules', initialLearningModules));
+  const [learningLessons, setLearningLessons] = useState<LearningLesson[]>(() => safeParse('sdh_learning_lessons', initialLearningLessons));
+  const [learningResources, setLearningResources] = useState<LearningResource[]>(() => safeParse('sdh_learning_resources', []));
+  const [learningTests, setLearningTests] = useState<LearningTest[]>(() => safeParse('sdh_learning_tests', initialLearningTests));
+  const [learningEnrollments, setLearningEnrollments] = useState<LearningEnrollment[]>(() => safeParse('sdh_learning_enrollments', initialLearningEnrollments));
+  const [learningTestAttempts, setLearningTestAttempts] = useState<LearningTestAttempt[]>(() => safeParse('sdh_learning_test_attempts', []));
+
+  useEffect(() => { safeSetItem('sdh_learning_courses', JSON.stringify(learningCourses)); }, [learningCourses]);
+  useEffect(() => { safeSetItem('sdh_learning_modules', JSON.stringify(learningModules)); }, [learningModules]);
+  useEffect(() => { safeSetItem('sdh_learning_lessons', JSON.stringify(learningLessons)); }, [learningLessons]);
+  useEffect(() => { safeSetItem('sdh_learning_resources', JSON.stringify(learningResources)); }, [learningResources]);
+  useEffect(() => { safeSetItem('sdh_learning_tests', JSON.stringify(learningTests)); }, [learningTests]);
+  useEffect(() => { safeSetItem('sdh_learning_enrollments', JSON.stringify(learningEnrollments)); }, [learningEnrollments]);
+  useEffect(() => { safeSetItem('sdh_learning_test_attempts', JSON.stringify(learningTestAttempts)); }, [learningTestAttempts]);
+
+  const addLearningCourse = (course: Omit<LearningCourse, 'id' | 'createdAt'>) => {
+    const newCourse: LearningCourse = { ...course, id: 'course-' + Date.now(), createdAt: new Date().toISOString() };
+    setLearningCourses(prev => [newCourse, ...prev]);
+  };
+
+  const updateLearningCourse = (id: string, updated: Partial<LearningCourse>) => {
+    setLearningCourses(prev => prev.map(c => c.id === id ? { ...c, ...updated, updatedAt: new Date().toISOString() } : c));
+  };
+
+  const deleteLearningCourse = (id: string) => {
+    setLearningCourses(prev => prev.filter(c => c.id !== id));
+  };
+
+  const addLearningModule = (mod: Omit<LearningModule, 'id'>) => {
+    const newMod: LearningModule = { ...mod, id: 'mod-' + Date.now() };
+    setLearningModules(prev => [...prev, newMod]);
+  };
+
+  const deleteLearningModule = (id: string) => {
+    setLearningModules(prev => prev.filter(m => m.id !== id));
+  };
+
+  const addLearningLesson = (lesson: Omit<LearningLesson, 'id'>) => {
+    const newLesson: LearningLesson = { ...lesson, id: 'lesson-' + Date.now() };
+    setLearningLessons(prev => [...prev, newLesson]);
+  };
+
+  const deleteLearningLesson = (id: string) => {
+    setLearningLessons(prev => prev.filter(l => l.id !== id));
+  };
+
+  const addLearningResource = (res: Omit<LearningResource, 'id' | 'createdAt'>) => {
+    const newRes: LearningResource = { ...res, id: 'res-' + Date.now(), createdAt: new Date().toISOString() };
+    setLearningResources(prev => [newRes, ...prev]);
+  };
+
+  const deleteLearningResource = (id: string) => {
+    setLearningResources(prev => prev.filter(r => r.id !== id));
+  };
+
+  const addLearningTest = (test: Omit<LearningTest, 'id' | 'createdAt'>) => {
+    const newTest: LearningTest = { 
+      ...test, 
+      id: 'test-' + Date.now(), 
+      createdAt: new Date().toISOString(),
+      questions: test.questions.map((q, idx) => ({ ...q, id: q.id || 'q-' + Date.now() + '-' + idx }))
+    };
+    setLearningTests(prev => [...prev, newTest]);
+  };
+
+  const deleteLearningTest = (id: string) => {
+    setLearningTests(prev => prev.filter(t => t.id !== id));
+  };
+
+  const enrollCourse = async (courseId: string) => {
+    if (!currentUser) throw new Error('Sign in required to enroll');
+    if (learningEnrollments.some(e => e.courseId === courseId && e.userId === currentUser.id)) return;
+    const newEnr: LearningEnrollment = {
+      id: 'enr-' + Date.now(),
+      courseId,
+      userId: currentUser.id,
+      enrolledAt: new Date().toISOString(),
+      completedLessons: [],
+      progressPercent: 0
+    };
+    setLearningEnrollments(prev => [...prev, newEnr]);
+  };
+
+  const updateLessonProgress = async (courseId: string, completedLessonIds: string[]) => {
+    if (!currentUser) return;
+    const totalLessons = learningLessons.filter(l => l.courseId === courseId).length;
+    const progressPercent = totalLessons > 0 ? Math.round((completedLessonIds.length / totalLessons) * 100) : 0;
+
+    setLearningEnrollments(prev => prev.map(e => {
+      if (e.courseId === courseId && e.userId === currentUser.id) {
+        return { ...e, completedLessons: completedLessonIds, progressPercent };
+      }
+      return e;
+    }));
+  };
+
+  const submitTestAttempt = async (attempt: Omit<LearningTestAttempt, 'id' | 'submittedAt' | 'userId'>) => {
+    if (!currentUser) throw new Error('Sign in required');
+    const newAttempt: LearningTestAttempt = {
+      ...attempt,
+      id: 'att-' + Date.now(),
+      userId: currentUser.id,
+      submittedAt: new Date().toISOString()
+    };
+    setLearningTestAttempts(prev => [newAttempt, ...prev]);
+    return newAttempt;
+  };
 
 
   useEffect(() => {
@@ -2170,7 +2409,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       websiteSections, addSection, updateSection, deleteSection,
       whatsappConfig, updateWhatsAppConfig,
       availabilityRules, addAvailabilityRule, updateAvailabilityRule, deleteAvailabilityRule,
-      checkSlotAvailability, checkDateAvailability
+      checkSlotAvailability, checkDateAvailability,
+      learningCourses, addLearningCourse, updateLearningCourse, deleteLearningCourse,
+      learningModules, addLearningModule, deleteLearningModule,
+      learningLessons, addLearningLesson, deleteLearningLesson,
+      learningResources, addLearningResource, deleteLearningResource,
+      learningTests, addLearningTest, deleteLearningTest,
+      learningEnrollments, enrollCourse, updateLessonProgress,
+      learningTestAttempts, submitTestAttempt
     }}>
       {children}
     </AppContext.Provider>

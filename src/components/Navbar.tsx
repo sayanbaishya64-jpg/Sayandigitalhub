@@ -30,6 +30,7 @@ export const Navbar: React.FC<NavbarProps> = ({ activePage, setActivePage, onOpe
     { id: 'study-materials', label: language === 'bn' ? 'স্টাডি মেটেরিয়াল' : 'Study Materials', icon: BookOpen },
     { id: 'digital-services', label: language === 'bn' ? 'ডিজিটাল পরিষেবা' : 'Digital Services', icon: MonitorSmartphone },
     { id: 'book-appointment', label: language === 'bn' ? 'অ্যাপয়েন্টমেন্ট' : 'Book Appointment', icon: CalendarClock },
+    { id: 'learning-studio', label: language === 'bn' ? 'লার্নিং স্টুডিও' : 'Learning Studio', icon: GraduationCap },
   ];
 
   const dynamicNavItems = (websiteSections || [])

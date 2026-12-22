@@ -20,11 +20,18 @@ import { AboutUsPage, ContactUsPage, PrivacyPolicyPage, TermsPage, DisclaimerPag
 import { ContentDetailPage } from './pages/public/ContentDetailPage';
 import { CustomerDashboard } from './pages/customer/CustomerDashboard';
 import { AdminDashboard } from './pages/admin/AdminDashboard';
+import { LearningStudioHome } from './pages/learning/LearningStudioHome';
+import { LearningStudioCourses } from './pages/learning/LearningStudioCourses';
+import { LearningStudioDashboard } from './pages/learning/LearningStudioDashboard';
+import { LearningStudioCourseDetail } from './pages/learning/LearningStudioCourseDetail';
+import { LearningStudioLearn } from './pages/learning/LearningStudioLearn';
+import { LearningStudioAdmin } from './pages/learning/LearningStudioAdmin';
 
 function MainApp() {
   const { currentUser, websiteSections } = useApp();
   const [activePage, setActivePage] = useState<string>('home');
   const [selectedPostId, setSelectedPostId] = useState<string | null>(null);
+  const [selectedCourseId, setSelectedCourseId] = useState<string | null>(null);
   const [searchOpen, setSearchOpen] = useState(false);
   const [authOpen, setAuthOpen] = useState(false); // Automatically prompt first-visit registration if unauthenticated
 
@@ -48,7 +55,8 @@ function MainApp() {
       'results', 'admissions', 'study-materials', 'digital-services',
       'book-appointment', 'about-us', 'contact-us', 'privacy-policy',
       'terms', 'disclaimer', 'otp-consent', 'customer-dashboard',
-      'admin-dashboard', 'super-admin-dashboard'
+      'admin-dashboard', 'super-admin-dashboard', 'learning-studio',
+      'learning-studio-courses', 'learning-studio-dashboard', 'learning-studio-admin'
     ];
 
     if (segments.length >= 2) {
@@ -81,7 +89,8 @@ function MainApp() {
           'results', 'admissions', 'study-materials', 'digital-services', 
           'book-appointment', 'about-us', 'contact-us', 'privacy-policy', 
           'terms', 'disclaimer', 'otp-consent', 'customer-dashboard', 
-          'admin-dashboard'
+          'admin-dashboard', 'learning-studio', 'learning-studio-courses', 
+          'learning-studio-dashboard', 'learning-studio-admin'
         ].includes(path)) {
           setActivePage(path);
         }
@@ -229,6 +238,18 @@ function MainApp() {
         return <CustomerDashboard />;
       case 'admin-dashboard':
         return <AdminDashboard setActivePage={setActivePage} />;
+      case 'learning-studio':
+        return <LearningStudioHome setActivePage={setActivePage} onSelectCourse={(id) => { setSelectedCourseId(id); setActivePage('learning-studio-course-detail'); }} />;
+      case 'learning-studio-courses':
+        return <LearningStudioCourses onSelectCourse={(id) => { setSelectedCourseId(id); setActivePage('learning-studio-course-detail'); }} setActivePage={setActivePage} />;
+      case 'learning-studio-dashboard':
+        return <LearningStudioDashboard setActivePage={setActivePage} onSelectCourse={(id) => { setSelectedCourseId(id); setActivePage('learning-studio-course-detail'); }} onStartLearn={(id) => { setSelectedCourseId(id); setActivePage('learning-studio-learn'); }} />;
+      case 'learning-studio-course-detail':
+        return <LearningStudioCourseDetail courseId={selectedCourseId || ''} setActivePage={setActivePage} onStartLearn={(id) => { setSelectedCourseId(id); setActivePage('learning-studio-learn'); }} />;
+      case 'learning-studio-learn':
+        return <LearningStudioLearn courseId={selectedCourseId || ''} setActivePage={setActivePage} />;
+      case 'learning-studio-admin':
+        return <LearningStudioAdmin setActivePage={setActivePage} />;
       case 'detail':
         return <ContentDetailPage postId={selectedPostId || ''} onBack={() => setActivePage('home')} />;
       default:

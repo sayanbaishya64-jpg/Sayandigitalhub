@@ -288,4 +288,100 @@ export interface AvailabilityRule {
   createdBy?: string;
 }
 
+// SDH Learning Studio Types
+export interface LearningCourse {
+  id: string;
+  title: string;
+  bengaliTitle?: string;
+  description: string;
+  bengaliDescription?: string;
+  category: string;
+  difficulty: 'Beginner' | 'Intermediate' | 'Advanced';
+  language: 'English' | 'Bengali' | 'Both';
+  thumbnailUrl?: string;
+  instructorName: string;
+  status: 'published' | 'draft' | 'archived';
+  createdAt: string;
+  updatedAt?: string;
+}
+
+export interface LearningModule {
+  id: string;
+  courseId: string;
+  title: string;
+  bengaliTitle?: string;
+  description?: string;
+  orderIndex: number;
+}
+
+export interface LearningLesson {
+  id: string;
+  moduleId: string;
+  courseId: string;
+  title: string;
+  bengaliTitle?: string;
+  type: 'video' | 'pdf' | 'notes' | 'resource' | 'test';
+  videoUrls?: string[];
+  pdfUrl?: string;
+  notesContent?: string;
+  externalLinks?: { title: string; url: string }[];
+  orderIndex: number;
+}
+
+export interface LearningResource {
+  id: string;
+  title: string;
+  type: 'video' | 'pdf' | 'note' | 'link' | 'test';
+  url: string;
+  description?: string;
+  category?: string;
+  createdAt: string;
+}
+
+export interface LearningQuestion {
+  id: string;
+  testId: string;
+  questionText: string;
+  options: string[];
+  correctAnswerIndex: number;
+  explanation?: string;
+  marks: number;
+}
+
+export interface LearningTest {
+  id: string;
+  courseId: string;
+  moduleId?: string;
+  lessonId?: string;
+  title: string;
+  description?: string;
+  passingMarks: number;
+  totalMarks: number;
+  timeLimitMinutes: number;
+  questions: LearningQuestion[];
+  createdAt: string;
+}
+
+export interface LearningEnrollment {
+  id: string;
+  courseId: string;
+  userId: string;
+  enrolledAt: string;
+  completedLessons: string[]; // lessonIds
+  progressPercent: number;
+}
+
+export interface LearningTestAttempt {
+  id: string;
+  testId: string;
+  courseId: string;
+  userId: string;
+  score: number;
+  totalMarks: number;
+  passed: boolean;
+  answers: Record<string, number>; // questionId -> selectedOptionIndex
+  submittedAt: string;
+}
+
+
 
