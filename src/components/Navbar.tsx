@@ -180,7 +180,13 @@ export const Navbar: React.FC<NavbarProps> = ({ activePage, setActivePage, onOpe
                   'about-us': { en: 'About Us', bn: 'আমাদের সম্পর্কে' },
                   'contact-us': { en: 'Contact Us', bn: 'যোগাযোগ করুন' },
                   'admin-dashboard': { en: 'Admin Dashboard', bn: 'অ্যাডমিন ড্যাশবোর্ড' },
-                  'customer-dashboard': { en: 'Customer Dashboard', bn: 'গ্রাহক ড্যাশবোর্ড' }
+                  'customer-dashboard': { en: 'Customer Dashboard', bn: 'গ্রাহক ড্যাশবোর্ড' },
+                  'learning-studio': { en: 'Learning Studio', bn: 'লার্নিং স্টুডিও' },
+                  'learning-studio-courses': { en: 'All Courses', bn: 'সব কোর্স' },
+                  'learning-studio-dashboard': { en: 'Student Dashboard', bn: 'স্টুডেন্ট ড্যাশবোর্ড' },
+                  'learning-studio-course-detail': { en: 'Course Details', bn: 'কোর্স বিবরণ' },
+                  'learning-studio-learn': { en: 'Course Player', bn: 'কোর্স প্লেয়ার' },
+                  'learning-studio-admin': { en: 'Course Creator Admin', bn: 'কোর্স অ্যাডমিন' }
                 };
                 if (allPages[activePage]) {
                   return language === 'bn' ? allPages[activePage].bn : allPages[activePage].en;

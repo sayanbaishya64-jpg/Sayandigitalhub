@@ -54,6 +54,7 @@ export const LearningStudioAdmin: React.FC<LearningStudioAdminProps> = ({ setAct
   const [aiPrompt, setAiPrompt] = useState('');
   const [aiLoading, setAiLoading] = useState(false);
   const [aiSuccess, setAiSuccess] = useState('');
+  const [aiError, setAiError] = useState('');
 
   if (!currentUser || !currentUser.role?.toLowerCase().includes('admin')) {
     return (
@@ -137,9 +138,13 @@ export const LearningStudioAdmin: React.FC<LearningStudioAdminProps> = ({ setAct
     if (!aiPrompt) return;
     setAiLoading(true);
     setAiSuccess('');
+    setAiError('');
     try {
-      // Use @google/genai client with gemini-2.5-flash
-      const ai = new GoogleGenAI();
+      const apiKey = (import.meta.env.VITE_GEMINI_API_KEY || '').trim();
+      if (!apiKey) {
+        throw new Error('Gemini API key is not configured (VITE_GEMINI_API_KEY). Please create courses manually or configure a backend proxy.');
+      }
+      const ai = new GoogleGenAI({ apiKey });
       const response = await ai.models.generateContent({
         model: 'gemini-2.5-flash',
         contents: `Create a professional course outline for Sayan Digital Hub Learning Studio based on this prompt: "${aiPrompt}". 
@@ -193,7 +198,7 @@ export const LearningStudioAdmin: React.FC<LearningStudioAdminProps> = ({ setAct
       }
     } catch (e: any) {
       console.error(e);
-      alert('AI Generation error: ' + e.message);
+      setAiError(e?.message || 'Failed to generate course with AI.');
     } finally {
       setAiLoading(false);
     }
@@ -603,6 +608,10 @@ export const LearningStudioAdmin: React.FC<LearningStudioAdminProps> = ({ setAct
                 className="w-full p-4 bg-slate-50 dark:bg-[#172033] border border-slate-200 dark:border-[#263449] rounded-2xl text-xs outline-none focus:border-purple-600 transition"
               />
             </div>
+
+            {aiError && (
+              <p className="text-xs text-rose-600 font-bold bg-rose-50 dark:bg-rose-950/40 p-3 rounded-xl">{aiError}</p>
+            )}
 
             {aiSuccess && (
               <p className="text-xs text-emerald-600 font-bold bg-emerald-50 dark:bg-emerald-950/40 p-3 rounded-xl">{aiSuccess}</p>

@@ -46,7 +46,7 @@ export const LearningStudioLearn: React.FC<LearningStudioLearnProps> = ({ course
         <ShieldAlert className="w-12 h-12 text-amber-500 mx-auto" />
         <h2 className="text-xl font-bold text-slate-900 dark:text-slate-100">Enrollment Required</h2>
         <p className="text-xs text-slate-600 dark:text-slate-400">You must enroll in this course before accessing the immersive learning studio.</p>
-        <button onClick={() => setActivePage(`learning-studio-course-${courseId}`)} className="px-6 py-2.5 bg-indigo-600 text-white font-bold text-xs rounded-xl">
+        <button onClick={() => setActivePage('learning-studio-course-detail')} className="px-6 py-2.5 bg-indigo-600 text-white font-bold text-xs rounded-xl">
           View Course Details & Enroll
         </button>
       </div>

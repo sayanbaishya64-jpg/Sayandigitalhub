@@ -50,6 +50,10 @@ function MainApp() {
     const path = window.location.pathname;
     const segments = path.split('/').filter(Boolean);
 
+    if (segments[0] === 'learning-studio') {
+      return null;
+    }
+
     const staticRoutes = [
       'home', 'jobs', 'scholarships', 'exam-updates', 'admit-cards',
       'results', 'admissions', 'study-materials', 'digital-services',
@@ -78,12 +82,40 @@ function MainApp() {
 
   useEffect(() => {
     const syncRouteFromUrl = () => {
+      const segments = window.location.pathname.split('/').filter(Boolean);
+      if (segments[0] === 'learning-studio') {
+        if (segments[1] === 'courses') {
+          setActivePage('learning-studio-courses');
+          return;
+        }
+        if (segments[1] === 'dashboard') {
+          setActivePage('learning-studio-dashboard');
+          return;
+        }
+        if (segments[1] === 'admin') {
+          setActivePage('learning-studio-admin');
+          return;
+        }
+        if (segments[1] === 'course' && segments[2]) {
+          setSelectedCourseId(segments[2]);
+          setActivePage('learning-studio-course-detail');
+          return;
+        }
+        if (segments[1] === 'learn' && segments[2]) {
+          setSelectedCourseId(segments[2]);
+          setActivePage('learning-studio-learn');
+          return;
+        }
+        setActivePage('learning-studio');
+        return;
+      }
+
       const extractedPostId = parsePostFromUrl();
       if (extractedPostId) {
         setSelectedPostId(extractedPostId);
         setActivePage('detail');
       } else {
-        const path = window.location.pathname.replace(/^\//, '').split('/')[0];
+        const path = segments[0];
         if (path && [
           'jobs', 'scholarships', 'exam-updates', 'admit-cards', 
           'results', 'admissions', 'study-materials', 'digital-services', 
