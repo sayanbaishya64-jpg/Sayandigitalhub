@@ -2,9 +2,10 @@ import React, { useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { 
   GraduationCap, BookOpen, Plus, Trash2, Edit, Save, X, Sparkles, 
-  Video, FileText, Award, ShieldAlert, CheckCircle2, ArrowLeft, ArrowRight 
+  Video, FileText, Award, ShieldAlert, CheckCircle2, ArrowLeft, ArrowRight, UploadCloud 
 } from 'lucide-react';
 import { GoogleGenAI } from '@google/genai';
+import { uploadImageToCloudinary } from '../../lib/cloudinary';
 
 interface LearningStudioAdminProps {
   setActivePage: (page: string) => void;
@@ -29,6 +30,8 @@ export const LearningStudioAdmin: React.FC<LearningStudioAdminProps> = ({ setAct
   const [courseDifficulty, setCourseDifficulty] = useState<'Beginner' | 'Intermediate' | 'Advanced'>('Beginner');
   const [courseLang, setCourseLang] = useState<'English' | 'Bengali' | 'Both'>('Both');
   const [courseThumbnail, setCourseThumbnail] = useState('');
+  const [uploadingThumbnail, setUploadingThumbnail] = useState(false);
+  const [thumbnailError, setThumbnailError] = useState('');
   const [courseInstructor, setCourseInstructor] = useState('Sayan Digital Hub Expert');
 
   // Module Form State
@@ -85,6 +88,29 @@ export const LearningStudioAdmin: React.FC<LearningStudioAdminProps> = ({ setAct
     setCourseTitle('');
     setCourseDesc('');
     setCourseThumbnail('');
+    setThumbnailError('');
+  };
+
+  const handleThumbnailUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    if (!file.type.startsWith('image/')) {
+      setThumbnailError('Please select a valid image file (PNG, JPG, WebP).');
+      return;
+    }
+
+    setUploadingThumbnail(true);
+    setThumbnailError('');
+    try {
+      const uploadRes = await uploadImageToCloudinary(file, { folder: 'sayan_digital_hub/courses' });
+      setCourseThumbnail(uploadRes.url);
+    } catch (err: any) {
+      setThumbnailError(err?.message || 'Failed to upload thumbnail image.');
+    } finally {
+      setUploadingThumbnail(false);
+      e.target.value = '';
+    }
   };
 
   const handleCreateModule = async (e: React.FormEvent) => {
@@ -312,15 +338,49 @@ export const LearningStudioAdmin: React.FC<LearningStudioAdminProps> = ({ setAct
                 </div>
               </div>
 
-              <div>
-                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Thumbnail Image URL</label>
+              <div className="space-y-2">
+                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Course Thumbnail Image</label>
+
+                <label className="w-full flex items-center justify-center p-3 border-2 border-dashed border-indigo-300 dark:border-indigo-700/60 hover:border-indigo-500 bg-slate-50 dark:bg-[#172033] hover:bg-indigo-50/40 dark:hover:bg-indigo-950/30 rounded-xl cursor-pointer transition text-xs font-bold text-indigo-600 dark:text-indigo-400">
+                  <UploadCloud className="w-4 h-4 mr-2 shrink-0" />
+                  <span>{uploadingThumbnail ? 'Uploading Image...' : 'Upload Thumbnail Image (PNG, JPG, WebP)'}</span>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    disabled={uploadingThumbnail}
+                    onChange={handleThumbnailUpload}
+                    className="hidden"
+                  />
+                </label>
+
                 <input
-                  type="url"
+                  type="text"
                   value={courseThumbnail}
                   onChange={e => setCourseThumbnail(e.target.value)}
-                  placeholder="https://images.unsplash.com/..."
+                  placeholder="Or paste image URL: https://images.unsplash.com/..."
                   className="w-full p-3 bg-slate-50 dark:bg-[#172033] border border-slate-200 dark:border-[#263449] rounded-xl text-xs outline-none"
                 />
+
+                {thumbnailError && (
+                  <p className="text-[11px] font-bold text-rose-500 bg-rose-50 dark:bg-rose-950/40 p-2 rounded-lg">{thumbnailError}</p>
+                )}
+
+                {courseThumbnail && (
+                  <div className="flex items-center justify-between gap-3 p-2 bg-slate-50 dark:bg-[#172033] border border-slate-200 dark:border-[#263449] rounded-xl">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <img src={courseThumbnail} alt="Course thumbnail preview" className="w-14 h-10 object-cover rounded-lg border border-slate-200 dark:border-slate-700 shrink-0" />
+                      <span className="text-[11px] font-semibold text-emerald-600 dark:text-emerald-400 truncate">Image ready</span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setCourseThumbnail('')}
+                      className="p-1.5 text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/40 rounded-lg transition shrink-0"
+                      title="Remove thumbnail"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                )}
               </div>
 
               <button type="submit" className="w-full py-3.5 bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs rounded-xl shadow transition">

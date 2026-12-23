@@ -3,6 +3,21 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <script>
+      try {
+        var desc = Object.getOwnPropertyDescriptor(window, 'fetch') ||
+          (typeof Window !== 'undefined' && Window.prototype ? Object.getOwnPropertyDescriptor(Window.prototype, 'fetch') : null);
+        if (desc && desc.get && !desc.set && desc.configurable) {
+          var currentFetch = window.fetch;
+          Object.defineProperty(window, 'fetch', {
+            value: currentFetch,
+            writable: true,
+            enumerable: true,
+            configurable: true
+          });
+        }
+      } catch (e) {}
+    </script>
     <title>Sayan Digital Hub - Your Gateway to Information and Digital Opportunities</title>
     <meta name="description" content="Sayan Digital Hub: Government jobs, scholarships, exam updates, admit cards, results, admissions, study materials, education news, and digital services." />
     <meta property="og:title" content="Sayan Digital Hub" />
